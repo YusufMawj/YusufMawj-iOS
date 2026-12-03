@@ -1,0 +1,60 @@
+name: Build iOS
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install XcodeGen
+        shell: bash
+        run: brew install xcodegen
+      - name: App icon
+        shell: bash
+        run: |
+          curl -fsSL https://yusufmawj.github.io/icon-512.png -o /tmp/i512.png
+          sips -z 1024 1024 /tmp/i512.png --out /tmp/i1024.png
+          sips -s format jpeg /tmp/i1024.png --out /tmp/i.jpg
+          sips -s format png /tmp/i.jpg --out Mawj/Assets.xcassets/AppIcon.appiconset/icon-1024.png
+      - name: Version
+        shell: bash
+        run: |
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then V="${GITHUB_REF_NAME#v}"; else V="0.0.0-dev"; fi
+          echo "VER=$V" >> "$GITHUB_ENV"
+          echo "MV=${V%%-*}" >> "$GITHUB_ENV"
+      - name: Generate project
+        shell: bash
+        run: xcodegen generate
+      - name: Build (unsigned)
+        shell: bash
+        run: |
+          xcodebuild -project Mawj.xcodeproj -scheme Mawj -configuration Release -sdk iphoneos \
+            -derivedDataPath build MARKETING_VERSION="$MV" CURRENT_PROJECT_VERSION="${GITHUB_RUN_NUMBER}" \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" 2>&1 | tee build.log | tail -n 60
+      - name: Package IPA
+        shell: bash
+        run: |
+          mkdir Payload
+          cp -R build/Build/Products/Release-iphoneos/Mawj.app Payload/
+          zip -qry "YusufMawj-iOS-$VER.ipa" Payload
+          shasum -a 256 "YusufMawj-iOS-$VER.ipa" | tee "YusufMawj-iOS-$VER.ipa.sha256"
+          unzip -l "YusufMawj-iOS-$VER.ipa" | head -20
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ipa
+          path: |
+            *.ipa
+            *.sha256
+      - name: Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            YusufMawj-iOS-*.ipa
+            YusufMawj-iOS-*.ipa.sha256
+          body_path: RELEASE_NOTES.md
