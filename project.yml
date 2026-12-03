@@ -1,0 +1,38 @@
+name: Mawj
+options:
+  bundleIdPrefix: com.yusufmawj
+  deploymentTarget:
+    iOS: "16.0"
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    MARKETING_VERSION: "0.1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+targets:
+  Mawj:
+    type: application
+    platform: iOS
+    sources:
+      - Mawj
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.yusufmawj.mawj
+        TARGETED_DEVICE_FAMILY: "1,2"
+    info:
+      path: Config/Info.plist
+      properties:
+        CFBundleDisplayName: موج
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        UILaunchScreen: {}
+        UIBackgroundModes:
+          - audio
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+        UISupportedInterfaceOrientations~ipad:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
